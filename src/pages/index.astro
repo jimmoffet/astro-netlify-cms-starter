@@ -1,0 +1,187 @@
+---
+// This page is statically pre-rendered.
+// Weather is fetched client-side via /api/weather (a Cloudflare Worker proxy).
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hello, Cloudflare</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        padding: 2rem;
+      }
+
+      h1 {
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        font-weight: 800;
+        background: linear-gradient(135deg, #f97316, #ec4899);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      p.subtitle {
+        color: #94a3b8;
+        font-size: 1.1rem;
+      }
+
+      button#get-weather {
+        cursor: pointer;
+        background: linear-gradient(135deg, #f97316, #ec4899);
+        color: #fff;
+        border: none;
+        border-radius: 0.75rem;
+        padding: 0.85rem 2rem;
+        font-size: 1rem;
+        font-weight: 600;
+        transition: opacity 0.15s, transform 0.1s;
+      }
+      button#get-weather:hover { opacity: 0.9; }
+      button#get-weather:active { transform: scale(0.97); }
+      button#get-weather:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      #weather-card {
+        display: none;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 1rem;
+        padding: 1.5rem 2rem;
+        min-width: 280px;
+        text-align: center;
+        animation: fadeIn 0.3s ease;
+      }
+      #weather-card.visible { display: block; }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      #weather-card .location {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #64748b;
+        margin-bottom: 0.5rem;
+      }
+
+      #weather-card .condition {
+        font-size: 1.4rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+      }
+
+      #weather-card .stats {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        font-size: 0.9rem;
+        color: #94a3b8;
+      }
+
+      #weather-card .stat span {
+        display: block;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #e2e8f0;
+      }
+
+      #error-msg {
+        display: none;
+        color: #f87171;
+        font-size: 0.9rem;
+      }
+      #error-msg.visible { display: block; }
+
+      footer {
+        position: fixed;
+        bottom: 1rem;
+        font-size: 0.75rem;
+        color: #334155;
+      }
+      footer a { color: #475569; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Hello, World</h1>
+    <p class="subtitle">Powered by Astro + Cloudflare Workers</p>
+
+    <button id="get-weather">Click here to see the weather</button>
+
+    <div id="weather-card">
+      <div class="location" id="wc-location"></div>
+      <div class="condition" id="wc-condition"></div>
+      <div class="stats">
+        <div class="stat">
+          <span id="wc-temp"></span>
+          Temperature
+        </div>
+        <div class="stat">
+          <span id="wc-wind"></span>
+          Wind
+        </div>
+      </div>
+    </div>
+
+    <p id="error-msg">Could not fetch weather. Check the console for details.</p>
+
+    <footer>
+      Weather data via <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>
+      (free, no API key required)
+    </footer>
+
+    <script>
+      const btn = document.getElementById('get-weather') as HTMLButtonElement;
+      const card = document.getElementById('weather-card')!;
+      const errMsg = document.getElementById('error-msg')!;
+
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = 'Fetching…';
+        card.classList.remove('visible');
+        errMsg.classList.remove('visible');
+
+        try {
+          const res = await fetch('/api/weather');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const data = await res.json() as {
+            location: string;
+            temperature_f: number;
+            wind_mph: number;
+            condition: string;
+            is_day: boolean;
+          };
+
+          (document.getElementById('wc-location') as HTMLElement).textContent = data.location;
+          (document.getElementById('wc-condition') as HTMLElement).textContent = data.condition;
+          (document.getElementById('wc-temp') as HTMLElement).textContent = `${data.temperature_f}°F`;
+          (document.getElementById('wc-wind') as HTMLElement).textContent = `${data.wind_mph} mph`;
+
+          card.classList.add('visible');
+          btn.textContent = 'Refresh';
+        } catch (err) {
+          console.error('Weather fetch failed:', err);
+          errMsg.classList.add('visible');
+          btn.textContent = 'Try again';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

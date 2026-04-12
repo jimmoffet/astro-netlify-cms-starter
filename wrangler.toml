@@ -1,0 +1,9 @@
+name = "astro-cloudflare-starter"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# The Astro Cloudflare adapter generates a complete dist/server/wrangler.json
+# during `astro build`. Deploy with:
+#   npm run build
+#   cd dist/server && wrangler deploy
+# Or via: npm run deploy
